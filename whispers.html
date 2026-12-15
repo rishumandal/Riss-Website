@@ -7,7 +7,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whispers · Riss">
 <meta property="og:description" content="Poems by Riss, kept as sealed letters. 2 whispers so far: Swing, Love, Not Pain.">
-<meta property="og:url" content="https://claude.ai/artifact/URSUQ413Kt3KBcX7eF3B6d">
+<meta property="og:url" content="https://rishumandal.github.io/Riss-Website/whispers.html">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Whispers · Riss">
 <meta name="twitter:description" content="Poems by Riss, kept as sealed letters. 2 whispers so far: Swing, Love, Not Pain.">
@@ -399,8 +399,8 @@ a.kb{display:inline-block;text-decoration:none;line-height:1.3}
 </style>
 <div class="wrap">
   <header>
-    <a class="mark" href="https://claude.ai/code/artifact/4ce86d2f-0cea-43c7-8663-f1b1f1609375" target="_top" aria-label="Riss, back to the threshold">Riss</a>
-    <nav aria-label="Rooms"><a href="https://claude.ai/artifact/CC2cw6uWmcK2hFRwnwdDzN">Stories</a><span class="on">Whispers</span><a href="https://claude.ai/artifact/YRF72nELSrnY74xPgg1Y8x" target="_top">About</a></nav>
+    <a class="mark" href="index.html" target="_top" aria-label="Riss, back to the threshold">Riss</a>
+    <nav aria-label="Rooms"><a href="shelf.html">Stories</a><span class="on">Whispers</span><a href="hand-behind-the-page.html" target="_top">About</a></nav>
   </header>
   <section class="hero">
     <svg class="sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 14.8A7 7 0 0 1 15.5 3.5z"></path><circle cx="18.5" cy="6" r=".9" fill="currentColor"></circle></svg>
@@ -518,8 +518,8 @@ var keeper=false,editIdx=null,draft=null,saveT=null,delArm=false;
 var esc=function(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 
 var openIds={};
-var SHELF="https://claude.ai/artifact/CC2cw6uWmcK2hFRwnwdDzN";
-var CARDPAGE="https://claude.ai/artifact/NYLHjyDNaEa5MtTBpqEUQj";
+var SHELF="shelf.html";
+var CARDPAGE="whisper-for-someone.html";
 var safeUrl=function(u){return /^https?:\/\//i.test(u||'')?u:''};
 var RESERVED={settings:1,sidebar:1,customize:1,upgrade:1,downloads:1};
 var KEPT_KEY='riss-kept-poems',keptMem=[];
@@ -675,7 +675,7 @@ async function makeCard(p){
   return cv.toDataURL('image/jpeg',.92);
 }
 
-var BASE="https://claude.ai/artifact/URSUQ413Kt3KBcX7eF3B6d";
+var BASE="https://rishumandal.github.io/Riss-Website/whispers.html";
 function slug(t){return norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'poem'}
 function slugOf(p){var s=slug(p.title),c=0;for(var i=0;i<state.poems.length;i++){var q=state.poems[i];if(q===p)break;if(slug(q.title)===s)c++}return c?s+'-'+(c+1):s}
 function tokOf(p){var s=slugOf(p);return (RESERVED[s]||s.indexOf('comment-')===0)?'poem-'+s:s}
