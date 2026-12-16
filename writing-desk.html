@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>The Writing Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Spectral:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --umber:#2B1D14; --brown:#5C3A21; --gold:#B8863B; --oxblood:#6B2A2A; --cream:#EFE3D0;
+    --paper:#E9D8B8; --ink:#3A2616;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    min-height:100vh; color:var(--cream); font-family:'Spectral',Georgia,serif;
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(184,134,59,.28), transparent 55%),
+      linear-gradient(180deg,#3a2616 0%, #2B1D14 60%, #1f140d 100%);
+    padding:28px 16px 80px;
+  }
+  .wrap{max-width:760px;margin:0 auto}
+  h1,h2{font-family:'Cormorant Garamond',serif;font-weight:600;letter-spacing:.04em;margin:0}
+  h1{font-size:2rem;text-align:center;color:var(--cream)}
+  .sub{text-align:center;font-style:italic;color:#cdb892;margin:6px 0 26px;font-size:.95rem}
+  .sheet{
+    background:linear-gradient(180deg,#eadbbd,#e2cfa8);
+    color:var(--ink); border-radius:6px; padding:22px 20px; margin:0 0 22px;
+    box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 0 40px rgba(120,80,30,.18);
+  }
+  .sheet h2{font-size:1.4rem;margin-bottom:12px;color:var(--oxblood)}
+  label{display:block;font-size:.85rem;font-style:italic;margin:12px 0 4px;color:#5a3d22}
+  input,textarea{
+    width:100%; font:inherit; font-size:1rem; color:var(--ink);
+    background:rgba(255,248,230,.55); border:1px solid rgba(92,58,33,.45);
+    border-radius:4px; padding:10px 12px;
+  }
+  textarea{min-height:240px;resize:vertical;line-height:1.55;white-space:pre-wrap}
+  input:focus,textarea:focus{outline:2px solid rgba(184,134,59,.7);outline-offset:1px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+  button{
+    font-family:'Cormorant Garamond',serif; font-size:1.05rem; font-weight:600; letter-spacing:.05em;
+    padding:9px 18px; border-radius:4px; cursor:pointer;
+    border:1px solid var(--oxblood); background:var(--oxblood); color:var(--cream);
+  }
+  button.ghost{background:transparent;color:var(--oxblood)}
+  button.link{background:none;border:none;color:var(--oxblood);text-decoration:underline;padding:4px 6px;font-size:1rem}
+  button:disabled{opacity:.55;cursor:wait}
+  .msg{font-style:italic;font-size:.95rem;margin-top:12px;min-height:1.2em}
+  .msg.err{color:#8a1f1f}
+  .msg.ok{color:#3d5a2a}
+  .poem{border-top:1px solid rgba(92,58,33,.3);padding:12px 0}
+  .poem:first-child{border-top:none}
+  .poem .t{font-family:'Cormorant Garamond',serif;font-size:1.25rem;font-weight:600}
+  .poem .d{font-size:.8rem;color:#7a5a38;font-style:italic}
+  .poem .acts{margin-top:4px}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;color:#cdb892;font-size:.9rem}
+  .hidden{display:none}
+  .count{color:#7a5a38;font-style:italic;font-size:.9rem;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>The Writing Desk</h1>
+  <p class="sub">Only the keeper of the pages may enter.</p>
+
+  <!-- LOGIN -->
+  <section id="login" class="sheet">
+    <h2>Sign in</h2>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username">
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password">
+    <div class="row"><button id="loginBtn">Enter</button></div>
+    <div id="loginMsg" class="msg"></div>
+  </section>
+
+  <!-- DESK -->
+  <div id="desk" class="hidden">
+    <div class="top">
+      <span id="who"></span>
+      <button class="link" id="logoutBtn">Leave the desk</button>
+    </div>
+
+    <section class="sheet">
+      <h2 id="formTitle">A new poem</h2>
+      <label for="title">Title</label>
+      <input id="title" type="text" maxlength="160">
+      <label for="body">The poem (line breaks are kept)</label>
+      <textarea id="body"></textarea>
+      <div class="row">
+        <button id="saveBtn">Place it in Whispers</button>
+        <button id="cancelBtn" class="ghost hidden">Cancel editing</button>
+      </div>
+      <div id="saveMsg" class="msg"></div>
+    </section>
+
+    <section class="sheet">
+      <h2>Your poems</h2>
+      <div id="count" class="count"></div>
+      <div id="list"></div>
+      <div class="row"><button class="ghost" id="exportBtn">Export all poems (backup)</button></div>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // Public values — safe to keep in the page. Security comes from the database rules.
+  const SUPABASE_URL = "https://sbbzempojmetasgrutyy.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_Mhd4B7me4pJnZY_AmZ2dbg_12TPiAbA";
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const $ = id => document.getElementById(id);
+  let editingId = null;
+  let poems = [];
+
+  function say(el, text, kind){ el.textContent = text; el.className = 'msg' + (kind ? ' ' + kind : ''); }
+
+  async function showDesk(user){
+    $('login').classList.add('hidden');
+    $('desk').classList.remove('hidden');
+    $('who').textContent = user.email;
+    await loadPoems();
+  }
+  function showLogin(){
+    $('desk').classList.add('hidden');
+    $('login').classList.remove('hidden');
+  }
+
+  $('loginBtn').onclick = async () => {
+    const btn = $('loginBtn'); btn.disabled = true;
+    say($('loginMsg'), 'Opening the door…');
+    const { data, error } = await db.auth.signInWithPassword({
+      email: $('email').value.trim(), password: $('password').value
+    });
+    btn.disabled = false;
+    if (error) { say($('loginMsg'), 'That did not open the door: ' + error.message, 'err'); return; }
+    say($('loginMsg'), '');
+    $('password').value = '';
+    showDesk(data.user);
+  };
+  $('password').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
+
+  $('logoutBtn').onclick = async () => { await db.auth.signOut(); showLogin(); };
+
+  async function loadPoems(){
+    const { data, error } = await db.from('poems')
+      .select('id,title,body,created_at').order('created_at', { ascending: false });
+    if (error) { say($('saveMsg'), 'Could not load poems: ' + error.message, 'err'); return; }
+    poems = data || [];
+    renderList();
+  }
+
+  function renderList(){
+    const list = $('list'); list.textContent = '';
+    $('count').textContent = poems.length === 1 ? '1 poem' : poems.length + ' poems';
+    if (!poems.length) {
+      const p = document.createElement('div'); p.className = 'd';
+      p.textContent = 'No poems yet. The first envelope is waiting.'; list.appendChild(p); return;
+    }
+    poems.forEach(p => {
+      const box = document.createElement('div'); box.className = 'poem';
+      const t = document.createElement('div'); t.className = 't'; t.textContent = p.title;
+      const d = document.createElement('div'); d.className = 'd';
+      d.textContent = new Date(p.created_at).toLocaleDateString(undefined, { year:'numeric', month:'long', day:'numeric' });
+      const acts = document.createElement('div'); acts.className = 'acts';
+      const eb = document.createElement('button'); eb.className = 'link'; eb.textContent = 'Edit';
+      eb.onclick = () => startEdit(p);
+      const db_ = document.createElement('button'); db_.className = 'link'; db_.textContent = 'Delete';
+      db_.onclick = () => removePoem(p);
+      acts.append(eb, db_);
+      box.append(t, d, acts); list.appendChild(box);
+    });
+  }
+
+  function startEdit(p){
+    editingId = p.id;
+    $('title').value = p.title; $('body').value = p.body;
+    $('formTitle').textContent = 'Editing a poem';
+    $('saveBtn').textContent = 'Save changes';
+    $('cancelBtn').classList.remove('hidden');
+    say($('saveMsg'), '');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function resetForm(){
+    editingId = null; $('title').value = ''; $('body').value = '';
+    $('formTitle').textContent = 'A new poem';
+    $('saveBtn').textContent = 'Place it in Whispers';
+    $('cancelBtn').classList.add('hidden');
+  }
+  $('cancelBtn').onclick = () => { resetForm(); say($('saveMsg'), ''); };
+
+  $('saveBtn').onclick = async () => {
+    const title = $('title').value.trim(), body = $('body').value.replace(/\s+$/,'');
+    if (!title || !body) { say($('saveMsg'), 'A poem needs a title and some lines.', 'err'); return; }
+    const btn = $('saveBtn'); btn.disabled = true; say($('saveMsg'), 'Sealing…');
+    let error;
+    if (editingId) ({ error } = await db.from('poems').update({ title, body }).eq('id', editingId));
+    else ({ error } = await db.from('poems').insert({ title, body }));
+    btn.disabled = false;
+    if (error) {
+      const denied = /row-level security|permission/i.test(error.message);
+      say($('saveMsg'), (denied ? 'The database refused this: ' : 'Could not save: ') + error.message, 'err');
+      return;
+    }
+    say($('saveMsg'), editingId ? 'Changes saved.' : 'Placed. It is live in Whispers.', 'ok');
+    resetForm(); await loadPoems();
+  };
+
+  async function removePoem(p){
+    if (!confirm('Delete "' + p.title + '" for good? This cannot be undone.')) return;
+    const { error } = await db.from('poems').delete().eq('id', p.id);
+    if (error) { say($('saveMsg'), 'Could not delete: ' + error.message, 'err'); return; }
+    say($('saveMsg'), 'Deleted.', 'ok'); await loadPoems();
+  }
+
+  $('exportBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify(poems, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'riss-poems-backup-' + new Date().toISOString().slice(0,10) + '.json';
+    a.click(); URL.revokeObjectURL(a.href);
+  };
+
+  // Stay signed in across visits
+  db.auth.getSession().then(({ data }) => { if (data.session) showDesk(data.session.user); });
+</script>
+</body>
+</html>
