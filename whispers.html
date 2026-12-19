@@ -509,12 +509,13 @@ Let it be love-pure and true.</p><p>Riss</p></article></section>
 </div>
 
 <script type="application/json" id="poem-data">{"poems":[{"id":"p1","title":"Swing","text":"Oh, lift me high where the wild winds sing,\nAbove the earth, on your gentle swing—\nWhere laughter curls like a ribbon bright,\nAnd the sky dips low to kiss my flight.\n\nLet the world grow small beneath my feet,\nWhile clouds drift by in a silver sheet;\nLet every worry fall behind,\nAnd leave only the wind to find.\n\nHigher still, where the blue turns deep,\nWhere stars wake softly from their sleep,\nLet me swing where the moonlight glows,\nAnd forget the place where sorrow grows.\n\nFor just one breath, let time stand still,\nLet my heart rise beyond the hill—\nAnd when I come gently back to earth,\nLet me return knowing what freedom is worth."},{"id":"p2","title":"Love, Not Pain","text":"I will not break what I hold dear,\nNor plant in you a seed of fear.\nI’ve known the ache, I’ve known the fall,\nBut love should never wound at all.\n\nFor every tear, a laugh will rise\nFor every fall, a new sunrise.\nNot all is sweet, not all is sore,\nBut love is stronger when balanced is more.\n\nI won’t bring pain I’ve never known,\nNor let my love turns hearts to stone.\nIf I must leave a mark on you,\nLet it be love-pure and true."}]}</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
 var $=function(s){return document.querySelector(s)};
 var state={poems:[]};
 try{state=JSON.parse($('#poem-data').textContent)}catch(e){}
-var keeper=false,editIdx=null,draft=null,saveT=null,delArm=false;
+var keeper=false,editIdx=null,draft=null,saveT=null,delArm=false,live=false,sb=null;
 var esc=function(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 
 var openIds={};
@@ -726,7 +727,7 @@ var FLAP='<span class="flap">'+
 function lines(s){return String(s).trim().split('\n').map(function(l){return '<span class="ln">'+esc(l.trim())+'</span>'}).join('')}
 function card(p,i){
   var paras=String(p.text||'').split(/\n\s*\n/).map(function(s){return '<p>'+lines(s)+'</p>'}).join('');
-  var k=keeper?'<div class="kc"><button data-a="up" data-i="'+i+'" aria-label="Move earlier">&larr;</button><button data-a="edit" data-i="'+i+'">Edit</button><button data-a="down" data-i="'+i+'" aria-label="Move later">&rarr;</button></div>':'';
+  var k=keeper?'<div class="kc">'+(live?'':'<button data-a="up" data-i="'+i+'" aria-label="Move earlier">&larr;</button>')+'<button data-a="edit" data-i="'+i+'">Edit</button>'+(live?'':'<button data-a="down" data-i="'+i+'" aria-label="Move later">&rarr;</button>')+'</div>':'';
   var open=!!openIds[p.id],lid='L-'+esc(p.id),t=String(p.title||''),rot=((i%3)-1)*5;
   return '<div class="item'+(open?' open':'')+'" data-id="'+esc(p.id)+'">'+
     '<div class="letter-wrap" id="'+lid+'"><div class="letter-clip"><div class="letter-pad"><article class="poem"><h2>'+esc(t)+'</h2><div class="body">'+paras+'</div><p class="by">Riss</p></article></div></div></div>'+
@@ -1078,6 +1079,7 @@ function startJourney(item){
 function setStatus(t){$('#status').textContent=t}
 function queueSave(){clearTimeout(saveT);setStatus('Saving…');saveT=setTimeout(doSave,1300)}
 async function doSave(){
+  if(live){setStatus('');return}
   try{
     var a=window.claude&&await window.claude.use('artifact');
     if(!a){setStatus('Not saved');return}
@@ -1101,19 +1103,25 @@ async function doSave(){
   }catch(e){}
 })();
 
-/* Live poems: read the public `poems` table from Supabase (anyone may read, only the owner may write).
-   If it fails or is empty, the poems baked into this page stay as the fallback. */
+/* Live poems: Whispers reads the `poems` table from Supabase. Anyone may read; only the signed-in owner may write (enforced by RLS).
+   If Supabase cannot be reached, the poems baked into this page stay as the fallback. */
+var SB_URL="https://sbbzempojmetasgrutyy.supabase.co",SB_KEY="sb_publishable_Mhd4B7me4pJnZY_AmZ2dbg_12TPiAbA";
+async function loadLive(){
+  var r=await sb.from('poems').select('id,title,body,created_at').order('created_at',{ascending:true});
+  if(r.error||!Array.isArray(r.data))throw r.error||new Error('no data');
+  state.poems=r.data.map(function(x){return{id:String(x.id),title:x.title||'',text:x.body||''}});
+  live=true;
+  var deep2=routeFromHash();
+  render();
+  if(deep2){setTimeout(function(){try{document.getElementById('poems').scrollIntoView({behavior:'auto',block:'start'})}catch(e){}},60)}
+}
 (async function(){
   try{
-    var SB_URL="https://sbbzempojmetasgrutyy.supabase.co",SB_KEY="sb_publishable_Mhd4B7me4pJnZY_AmZ2dbg_12TPiAbA";
-    var r=await fetch(SB_URL+"/rest/v1/poems?select=id,title,body,created_at&order=created_at.asc",{headers:{apikey:SB_KEY}});
-    if(!r.ok)return;
-    var rows=await r.json();
-    if(!Array.isArray(rows)||!rows.length)return;
-    state.poems=rows.map(function(x){return{id:String(x.id),title:x.title||'',text:x.body||''}});
-    var deep2=routeFromHash();
-    render();
-    if(deep2){setTimeout(function(){try{document.getElementById('poems').scrollIntoView({behavior:'auto',block:'start'})}catch(e){}},60)}
+    if(!window.supabase)return;
+    sb=window.supabase.createClient(SB_URL,SB_KEY);
+    await loadLive();
+    var ses=await sb.auth.getSession();
+    if(ses&&ses.data&&ses.data.session){keeper=true;var lb=$('#links-btn');if(lb)lb.hidden=true;render()}
   }catch(e){}
 })();
 
@@ -1146,17 +1154,36 @@ $('#l-save').onclick=function(){
 };
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#lmodal').hidden)$('#lmodal').hidden=true});
 $('#add').onclick=function(){openModal(null)};
+async function liveSave(t,x){
+  var er=$('#err'),btn=$('#m-save');btn.disabled=true;setStatus('Saving…');
+  var res=editIdx==null?await sb.from('poems').insert({title:t,body:x}):await sb.from('poems').update({title:t,body:x}).eq('id',state.poems[editIdx].id);
+  btn.disabled=false;
+  if(res.error){er.textContent='Could not save: '+res.error.message;er.hidden=false;setStatus('Not saved');return}
+  closeModal();clearFilters();
+  try{await loadLive();setStatus('Saved')}catch(e){setStatus('Saved - refresh to see it')}
+  setTimeout(function(){setStatus('')},2500);
+}
+async function liveDelete(){
+  var p=state.poems[editIdx];if(!p)return;
+  var res=await sb.from('poems').delete().eq('id',p.id);
+  if(res.error){var er=$('#err');er.textContent='Could not delete: '+res.error.message;er.hidden=false;return}
+  closeModal();pickId=null;
+  try{await loadLive();setStatus('Deleted')}catch(e){setStatus('Deleted - refresh')}
+  setTimeout(function(){setStatus('')},2500);
+}
 $('#m-cancel').onclick=closeModal;
 $('#m-save').onclick=function(){
   var t=$('#f-title').value.trim(),x=$('#f-text').value.replace(/\r\n/g,'\n').trim(),er=$('#err');
   if(!t){er.textContent='Give the poem a title.';er.hidden=false;return}
   if(!x){er.textContent='Paste or write the poem first.';er.hidden=false;return}
+  if(live){liveSave(t,x);return}
   draft.title=t;draft.text=x;
   if(editIdx==null){state.poems.push(draft);clearFilters()}else state.poems[editIdx]=draft;
   closeModal();render();queueSave();
 };
 $('#m-del').onclick=function(){
   if(!delArm){delArm=true;this.textContent='Tap again to delete';return}
+  if(live){liveDelete();return}
   if(state.poems[editIdx]&&pickId===state.poems[editIdx].id)pickId=null;state.poems.splice(editIdx,1);closeModal();render();queueSave();
 };
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
