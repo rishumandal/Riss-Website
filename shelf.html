@@ -66,6 +66,8 @@ nav .soon{opacity:.3}
 .tag h2{margin:0;font-weight:600;font-size:1.5rem;line-height:1.2}
 .line{margin:8px 0 0;color:var(--ink2);font-size:1.05rem;line-height:1.4}
 .price{margin:10px 0 0;font-weight:600;color:var(--wine);font-size:1.15rem}
+.ages{margin:8px 0 0;font-style:italic;color:var(--wine);font-size:.98rem}
+.about{margin:8px 0 0;color:var(--ink2);font-size:1rem;line-height:1.5;white-space:pre-line}
 .btn{display:inline-block;margin-top:14px;padding:9px 20px;font:600 1.05rem var(--serif);text-decoration:none;color:var(--cream);
   background:linear-gradient(180deg,#7d3445,var(--wine));border-radius:3px;border:1px solid #3d141e;
   box-shadow:inset 0 0 0 2px rgba(201,164,92,.55),0 3px 8px rgba(0,0,0,.35)}
@@ -96,6 +98,7 @@ footer .mark{font-size:2.4rem;display:inline-block;opacity:.9}
 .sheet label{display:block;margin:10px 0 3px;font-size:1rem;color:var(--ink2)}
 .sheet input[type=text],.sheet input[type=url]{width:100%;padding:8px 10px;font:1.05rem var(--serif);color:var(--ink);background:rgba(255,255,255,.45);border:1px solid rgba(90,64,48,.5);border-radius:3px}
 .sheet input[type=file]{font:.95rem var(--serif);max-width:100%}
+.sheet textarea{width:100%;min-height:110px;resize:vertical;padding:8px 10px;font:1.05rem var(--serif);line-height:1.45;color:var(--ink);background:rgba(255,255,255,.45);border:1px solid rgba(90,64,48,.5);border-radius:3px}
 #pv{display:block;width:90px;margin-top:8px;border-radius:2px;box-shadow:0 4px 10px rgba(0,0,0,.4)}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .acts .kb.q{color:var(--ink);border-color:rgba(90,64,48,.6)}
@@ -220,6 +223,8 @@ footer .mark{font-size:2.4rem;display:inline-block;opacity:.9}
     <label for="f-title">Title</label><input type="text" id="f-title" maxlength="80">
     <label for="f-kind">Kind (story book, poetry, coloring book…)</label><input type="text" id="f-kind" maxlength="30">
     <label for="f-tag">One line about it</label><input type="text" id="f-tag" maxlength="120">
+    <label for="f-ages">Ages (like 4-8)</label><input type="text" id="f-ages" maxlength="20">
+    <label for="f-about">About this story</label><textarea id="f-about" maxlength="1200"></textarea>
     <label for="f-price">Price (like $4)</label><input type="text" id="f-price" maxlength="14">
     <label for="f-url">Gumroad link</label><input type="url" id="f-url" placeholder="https://">
     <label for="f-cv">Cover picture</label><input type="file" id="f-cv" accept="image/*">
@@ -234,12 +239,13 @@ footer .mark{font-size:2.4rem;display:inline-block;opacity:.9}
 </div>
 
 <script type="application/json" id="shelf-data">{"books":[{"id":"b1","title":"Mira & the Magic Island","kind":"Story book","tag":"","price":"","url":"","cover":""},{"id":"b2","title":"What the Sea Remembers","kind":"","tag":"","price":"","url":"","cover":""},{"id":"b3","title":"Coloring Book","kind":"Coloring book","tag":"","price":"","url":"","cover":""},{"id":"b1791634097280","title":"Salt and Stardust","kind":"Myth","tag":"","price":"","url":"","cover":""}]}</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
 var $=function(s){return document.querySelector(s)};
 var state={books:[]};
 try{state=JSON.parse($('#shelf-data').textContent)}catch(e){}
-var keeper=false,editIdx=null,draft=null,saveT=null,delArm=false;
+var keeper=false,editIdx=null,draft=null,saveT=null,delArm=false,live=false,sb=null;
 var esc=function(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var safeUrl=function(u){return /^https?:\/\//i.test(u||'')?u:''};
 var okImg=function(s){return /^data:image\/(jpeg|png|webp);base64,/.test(s||'')};
@@ -248,8 +254,9 @@ function card(b,i){
   var cover=okImg(b.cover)?'<img src="'+b.cover+'" alt="Cover of '+esc(b.title)+'">':'<div class="ph"><span class="st">&#10022;</span><b>'+esc(b.title)+'</b><i>Riss</i></div>';
   var u=safeUrl(b.url);
   var btn=u?'<a class="btn" href="'+esc(u)+'" target="_blank" rel="noopener">Read it on Gumroad</a>':'<span class="btn off">Details soon</span>';
-  var k=keeper?'<div class="kc"><button data-a="up" data-i="'+i+'" aria-label="Move earlier">&larr;</button><button data-a="edit" data-i="'+i+'">Edit</button><button data-a="down" data-i="'+i+'" aria-label="Move later">&rarr;</button></div>':'';
-  return '<article class="book"'+(u?' data-href="'+esc(u)+'"':'')+'><div class="cover">'+cover+'</div><div class="tag">'+(b.kind?'<p class="kind">'+esc(b.kind)+'</p>':'')+'<h2>'+esc(b.title)+'</h2>'+(b.tag?'<p class="line">'+esc(b.tag)+'</p>':'')+(b.price?'<p class="price">'+esc(b.price)+'</p>':'')+btn+k+'</div></article>';
+  var k=keeper?'<div class="kc">'+(live?'':'<button data-a="up" data-i="'+i+'" aria-label="Move earlier">&larr;</button>')+'<button data-a="edit" data-i="'+i+'">Edit</button>'+(live?'':'<button data-a="down" data-i="'+i+'" aria-label="Move later">&rarr;</button>')+'</div>':'';
+  var ag=(b.ages||'').trim();if(ag&&/^\d/.test(ag))ag='Ages '+ag;
+  return '<article class="book"'+(u?' data-href="'+esc(u)+'"':'')+'><div class="cover">'+cover+'</div><div class="tag">'+(b.kind?'<p class="kind">'+esc(b.kind)+'</p>':'')+'<h2>'+esc(b.title)+'</h2>'+(b.tag?'<p class="line">'+esc(b.tag)+'</p>':'')+(ag?'<p class="ages">'+esc(ag)+'</p>':'')+(b.about?'<p class="about">'+esc(b.about)+'</p>':'')+(b.price?'<p class="price">'+esc(b.price)+'</p>':'')+btn+k+'</div></article>';
 }
 var calm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var query='',pickId=null,tocSort='new',LATEST=3,MAXRES=12;
@@ -391,6 +398,7 @@ $('#reset').addEventListener('click',function(){clearFilters();render()});
 function setStatus(t){$('#status').textContent=t}
 function queueSave(){clearTimeout(saveT);setStatus('Saving…');saveT=setTimeout(doSave,1300)}
 async function doSave(){
+  if(live){setStatus('');return}
   try{
     var a=window.claude&&await window.claude.use('artifact');
     if(!a){setStatus('Not saved');return}
@@ -413,6 +421,26 @@ async function doSave(){
     if(!window.claude)return;
     var u=await window.claude.use('user');
     if(u&&u.isOwner()){keeper=true;render()}
+  }catch(e){}
+})();
+
+/* Live stories: the shelf reads the `stories` table from Supabase. Anyone may read; only the signed-in owner may write (enforced by RLS).
+   If Supabase cannot be reached, the books baked into this page stay as the fallback. */
+var SB_URL="https://sbbzempojmetasgrutyy.supabase.co",SB_KEY="sb_publishable_Mhd4B7me4pJnZY_AmZ2dbg_12TPiAbA";
+async function loadLive(){
+  var r=await sb.from('stories').select('id,title,kind,tag,price,url,ages,about,cover,created_at').order('created_at',{ascending:true});
+  if(r.error||!Array.isArray(r.data))throw r.error||new Error('no data');
+  state.books=r.data.map(function(x){return{id:String(x.id),title:x.title||'',kind:x.kind||'',tag:x.tag||'',price:x.price||'',url:x.url||'',ages:x.ages||'',about:x.about||'',cover:x.cover||''}});
+  live=true;
+  render();
+}
+(async function(){
+  try{
+    if(!window.supabase)return;
+    sb=window.supabase.createClient(SB_URL,SB_KEY);
+    await loadLive();
+    var ses=await sb.auth.getSession();
+    if(ses&&ses.data&&ses.data.session){keeper=true;render()}
   }catch(e){}
 })();
 
@@ -439,9 +467,9 @@ $('#shelf').addEventListener('click',function(e){
 
 function openModal(i){
   editIdx=i;delArm=false;
-  draft=i==null?{id:'b'+Date.now(),title:'',kind:'',tag:'',price:'',url:'',cover:''}:Object.assign({},state.books[i]);
+  draft=i==null?{id:'b'+Date.now(),title:'',kind:'',tag:'',price:'',url:'',ages:'',about:'',cover:''}:Object.assign({},state.books[i]);
   $('#mt').textContent=i==null?'Add a book':'Edit book';
-  ['title','kind','tag','price','url'].forEach(function(k){$('#f-'+k).value=draft[k]||''});
+  ['title','kind','tag','price','url','ages','about'].forEach(function(k){$('#f-'+k).value=draft[k]||''});
   $('#f-cv').value='';
   var pv=$('#pv');if(okImg(draft.cover)){pv.src=draft.cover;pv.hidden=false}else{pv.hidden=true;pv.removeAttribute('src')}
   $('#err').hidden=true;
@@ -450,17 +478,37 @@ function openModal(i){
 }
 function closeModal(){$('#modal').hidden=true}
 $('#add').onclick=function(){openModal(null)};
+async function liveSave(d){
+  var er=$('#err'),btn=$('#m-save');btn.disabled=true;setStatus('Saving…');
+  var row={title:d.title,kind:d.kind,tag:d.tag,price:d.price,url:d.url,ages:d.ages,about:d.about,cover:d.cover||''};
+  var res=editIdx==null?await sb.from('stories').insert(row):await sb.from('stories').update(row).eq('id',state.books[editIdx].id);
+  btn.disabled=false;
+  if(res.error){er.textContent='Could not save: '+res.error.message;er.hidden=false;setStatus('Not saved');return}
+  closeModal();clearFilters();
+  try{await loadLive();setStatus('Saved')}catch(e){setStatus('Saved - refresh to see it')}
+  setTimeout(function(){setStatus('')},2500);
+}
+async function liveDelete(){
+  var b=state.books[editIdx];if(!b)return;
+  var res=await sb.from('stories').delete().eq('id',b.id);
+  if(res.error){var er=$('#err');er.textContent='Could not delete: '+res.error.message;er.hidden=false;return}
+  closeModal();pickId=null;
+  try{await loadLive();setStatus('Deleted')}catch(e){setStatus('Deleted - refresh')}
+  setTimeout(function(){setStatus('')},2500);
+}
 $('#m-cancel').onclick=closeModal;
 $('#m-save').onclick=function(){
   var t=$('#f-title').value.trim(),u=$('#f-url').value.trim(),er=$('#err');
   if(!t){er.textContent='Give the book a title.';er.hidden=false;return}
   if(u&&!safeUrl(u)){er.textContent='The link should start with https://';er.hidden=false;return}
-  draft.title=t;draft.kind=$('#f-kind').value.trim();draft.tag=$('#f-tag').value.trim();draft.price=$('#f-price').value.trim();draft.url=u;
+  draft.title=t;draft.kind=$('#f-kind').value.trim();draft.tag=$('#f-tag').value.trim();draft.price=$('#f-price').value.trim();draft.url=u;draft.ages=$('#f-ages').value.trim();draft.about=$('#f-about').value.replace(/\r\n/g,'\n').trim();
+  if(live){liveSave(draft);return}
   if(editIdx==null){state.books.push(draft);clearFilters()}else state.books[editIdx]=draft;
   closeModal();render();queueSave();
 };
 $('#m-del').onclick=function(){
   if(!delArm){delArm=true;this.textContent='Tap again to delete';return}
+  if(live){liveDelete();return}
   if(state.books[editIdx]&&pickId===state.books[editIdx].id)pickId=null;state.books.splice(editIdx,1);closeModal();render();queueSave();
 };
 $('#f-cv').onchange=function(e){
