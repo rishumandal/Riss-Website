@@ -1,0 +1,37 @@
+name: Rebuild pages
+
+# Gives every poem and story its own page, and refreshes sitemap.xml.
+# Runs by itself every day, and you can also run it by hand:
+# GitHub repo > Actions > "Rebuild pages" > Run workflow.
+on:
+  schedule:
+    - cron: "15 2 * * *"   # every day, about 8:00 in the morning Nepal time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch poems and stories, then build the pages
+        run: node build-pages.mjs --live
+
+      - name: Save changes (only if something changed)
+        run: |
+          git config user.name "riss-site-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed, nothing to save."
+          else
+            git commit -m "Rebuild poem and story pages"
+            git push
+          fi
