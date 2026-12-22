@@ -8,7 +8,10 @@
 <meta property="og:title" content="Whispers · Riss">
 <meta property="og:description" content="Poems by Riss, kept as sealed letters. 2 whispers so far: Swing, Love, Not Pain.">
 <meta property="og:url" content="https://rishumandal.github.io/Riss-Website/whispers.html">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://rishumandal.github.io/Riss-Website/og-image.jpg">
+<meta property="og:image" content="https://rishumandal.github.io/Riss-Website/og-image.jpg">
+<link rel="canonical" href="https://rishumandal.github.io/Riss-Website/whispers.html">
 <meta name="twitter:title" content="Whispers · Riss">
 <meta name="twitter:description" content="Poems by Riss, kept as sealed letters. 2 whispers so far: Swing, Love, Not Pain.">
 <script type="application/ld+json" id="ld"></script>
@@ -680,7 +683,8 @@ var BASE="https://rishumandal.github.io/Riss-Website/whispers.html";
 function slug(t){return norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'poem'}
 function slugOf(p){var s=slug(p.title),c=0;for(var i=0;i<state.poems.length;i++){var q=state.poems[i];if(q===p)break;if(slug(q.title)===s)c++}return c?s+'-'+(c+1):s}
 function tokOf(p){var s=slugOf(p);return (RESERVED[s]||s.indexOf('comment-')===0)?'poem-'+s:s}
-function linkFor(p){return BASE+'#'+tokOf(p)}
+var PAGE_SLUGS=/*PAGES*/["swing","love-not-pain"]/*END*/; /* filled in by build-pages.mjs: poems that have their own page */
+function linkFor(p){var s=slugOf(p);return PAGE_SLUGS.indexOf(s)>-1?BASE.replace(/whispers\.html$/,'poems/'+s+'.html'):BASE+'#'+tokOf(p)}
 function findByHash(){
   var h='';try{h=decodeURIComponent((location.hash||'').replace(/^#\/?/,''))}catch(e){}
   if(!h)return null;
