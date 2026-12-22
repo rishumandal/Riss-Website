@@ -195,8 +195,8 @@ const urls = [
   ...poems.map((p) => [`poems/${p.slug}.html`, "0.8"]),
   ...stories.map((s) => [`stories/${s.slug}.html`, "0.8"]),
 ];
-const today = new Date().toISOString().slice(0, 10);
-write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, pr]) => `  <url><loc>${esc(`${SITE_BASE}/${u}`)}</loc><lastmod>${today}</lastmod><priority>${pr}</priority></url>`).join("\n")}\n</urlset>\n`);
+// No <lastmod> dates on purpose: a date that changes every day would make the daily rebuild commit something even when nothing changed.
+write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, pr]) => `  <url><loc>${esc(`${SITE_BASE}/${u}`)}</loc><priority>${pr}</priority></url>`).join("\n")}\n</urlset>\n`);
 write("robots.txt", `User-agent: *\nAllow: /\nDisallow: /writing-desk.html\nDisallow: /reset-password.html\n\nSitemap: ${SITE_BASE}/sitemap.xml\n`);
 
 console.log(`Built ${poems.length} poem pages, ${stories.length} story pages, sitemap.xml and robots.txt for ${SITE_BASE}`);
