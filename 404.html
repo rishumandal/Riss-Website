@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>A missing page · Riss</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;text-align:center;background:radial-gradient(ellipse 70% 50% at 50% 40%,rgba(232,162,74,.2),transparent 70%),#2a1710;color:#ecd9b3;font:1.3rem/1.6 "Cormorant Garamond",Georgia,serif}
+h1{font-weight:400;font-size:2rem;margin:0 0 8px}
+p{margin:0 0 24px;font-style:italic;opacity:.8}
+a{color:#c9a45c;margin:0 10px;display:inline-block;padding:8px 0}
+.mark{font-family:"Mrs Saint Delafield",cursive;font-size:4rem;line-height:1;margin-top:32px}
+</style>
+</head>
+<body>
+<h1>This page has slipped out of the book.</h1>
+<p>It may have been moved, or never written.</p>
+<nav><a data-to="">The threshold</a><a data-to="shelf.html">Stories</a><a data-to="whispers.html">Whispers</a></nav>
+<div class="mark">Riss</div>
+<script>
+// Works on github.io/Riss-Website/ and on your own domain later.
+var base=/github\.io$/.test(location.hostname)?'/Riss-Website/':'/';
+[].forEach.call(document.querySelectorAll('[data-to]'),function(a){a.href=base+a.getAttribute('data-to')});
+</script>
+</body>
+</html>

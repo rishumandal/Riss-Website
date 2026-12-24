@@ -105,6 +105,7 @@ function page({ title, description, canonical, type, jsonld, body }) {
 <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, "\\u003c")}</script>
 ${FONTS}
 <style>${CSS}</style>
+<style>@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.6s}}</style>
 </head>
 <body>
 ${NAV}
