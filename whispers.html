@@ -684,7 +684,7 @@ var BASE="https://rishumandal.github.io/Riss-Website/whispers.html";
 function slug(t){return norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'poem'}
 function slugOf(p){var s=slug(p.title),c=0;for(var i=0;i<state.poems.length;i++){var q=state.poems[i];if(q===p)break;if(slug(q.title)===s)c++}return c?s+'-'+(c+1):s}
 function tokOf(p){var s=slugOf(p);return (RESERVED[s]||s.indexOf('comment-')===0)?'poem-'+s:s}
-var PAGE_SLUGS=/*PAGES*/["swing","love-not-pain","hello"]/*END*/; /* filled in by build-pages.mjs: poems that have their own page */
+var PAGE_SLUGS=/*PAGES*/["swing","love-not-pain"]/*END*/; /* filled in by build-pages.mjs: poems that have their own page */
 function linkFor(p){var s=slugOf(p);return PAGE_SLUGS.indexOf(s)>-1?BASE.replace(/whispers\.html$/,'poems/'+s+'.html'):BASE+'#'+tokOf(p)}
 function findByHash(){
   var h='';try{h=decodeURIComponent((location.hash||'').replace(/^#\/?/,''))}catch(e){}
