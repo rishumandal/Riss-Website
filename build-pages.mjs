@@ -147,7 +147,7 @@ function storyPage(s) {
   const link = safeUrl(s.url);
   let ages = String(s.ages || "").trim();
   if (ages && /^\d/.test(ages)) ages = `Ages ${ages}`;
-  const about = String(s.about || "").trim();
+  const about = /[\p{L}\p{N}]/u.test(s.about || "") ? String(s.about).trim() : "";
   const desc = clip([s.tag, about].filter(Boolean).join(" — ") || `${s.title}, ${s.kind ? s.kind.toLowerCase() + " " : ""}by Riss.`, 160);
   const body = `<article class="sheet">
 <h1>${esc(s.title)}</h1>

@@ -541,7 +541,7 @@ textarea.line { min-height: 180px; resize: vertical; font: 1.3rem/1.4 var(--hand
   }
   function parseCustom() {
     var txt = $("ctext").value.replace(/\r/g, "");
-    POEMS[2].stanzas = txt.split(/\n\s*\n/).map(function (b) { return b.split("\n").map(function (l) { return l.trim(); }).filter(Boolean); }).filter(function (s) { return s.length; });
+    POEMS[POEMS.length - 1].stanzas = txt.split(/\n\s*\n/).map(function (b) { return b.split("\n").map(function (l) { return l.trim(); }).filter(Boolean); }).filter(function (s) { return s.length; });
     selectAll();
   }
   $("lines").addEventListener("click", function (e) {
@@ -571,15 +571,30 @@ textarea.line { min-height: 180px; resize: vertical; font: 1.3rem/1.4 var(--hand
     } catch (e) { fail(); }
   });
 
-  (function () {
+  function start() {
     var h = ""; try { h = decodeURIComponent((location.hash || "").replace(/^#\/?/, "")).toLowerCase(); } catch (e) {}
     var found = -1; POEMS.forEach(function (p, i) { if (!p.custom && h && slug(p.title) === h) found = i; });
     if (found >= 0) curPoem = found;
-    else if (h) { curPoem = 2; $("ctitle").value = h.replace(/-/g, " ").replace(/\b[a-z]/g, function (m) { return m.toUpperCase(); }); }
+    else if (h) { curPoem = POEMS.length - 1; $("ctitle").value = h.replace(/-/g, " ").replace(/\b[a-z]/g, function (m) { return m.toUpperCase(); }); }
     $("customset").hidden = !POEMS[curPoem].custom;
     if (POEMS[curPoem].custom) parseCustom(); else selectStanza(0, true);
-  })();
-  buildPoems(); buildLines();
+    buildPoems(); buildLines(); schedule();
+  }
+  /* new poems: read the list the site rebuilds from the database */
+  function addPoems(list) {
+    var fresh = list.filter(function (x) { return x && x.title && x.body; }).map(function (x) {
+      var stanzas = String(x.body).replace(/\r/g, "").split(/\n\s*\n/).map(function (b) {
+        return b.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+      }).filter(function (st) { return st.length; });
+      return { id: slug(x.title), title: String(x.title).trim(), stanzas: stanzas };
+    }).filter(function (p) { return p.stanzas.length; });
+    if (fresh.length) POEMS = fresh.concat(POEMS[POEMS.length - 1]);
+  }
+  fetch("data/poems.json", { cache: "no-cache" })
+    .then(function (r) { return r.ok ? r.json() : []; })
+    .then(addPoems)
+    .catch(function () {})
+    .then(start);
   var im = new Image();
   im.onload = function () { fairyImg = im; schedule(); };
   im.onerror = function () { schedule(); };
