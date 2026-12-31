@@ -455,7 +455,7 @@ async function loadLive(){
     sb=window.supabase.createClient(SB_URL,SB_KEY);
     await loadLive();
     var ses=await sb.auth.getSession();
-    if(ses&&ses.data&&ses.data.session){keeper=true;render()}
+    if(ses&&ses.data&&ses.data.session&&/[?&]keeper\b/.test(location.search)){keeper=true;render()}
   }catch(e){}
 })();
 
