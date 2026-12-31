@@ -1,6 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style id="phone-smooth">
 /* phones: skip the live SVG and blur filters, which redraw on every animation frame */
 @media (pointer:coarse){
+.j-glow{will-change:opacity}
 .poem::before,.j-sheet::before{filter:none;clip-path:polygon(0.0% 0.2%,4.2% 0.1%,8.3% 0.4%,12.5% 0.0%,16.7% 0.3%,20.8% 0.2%,25.0% 0.0%,29.2% 0.3%,33.3% 0.0%,37.5% 0.3%,41.7% 0.0%,45.8% 0.1%,50.0% 0.3%,54.2% 0.5%,58.3% 0.1%,62.5% 0.1%,66.7% 0.4%,70.8% 0.6%,75.0% 0.4%,79.2% 0.2%,83.3% 0.6%,87.5% 0.0%,91.7% 0.5%,95.8% 0.2%,100.0% 0.1%,99.9% 2.5%,99.6% 5.0%,99.0% 7.5%,99.8% 10.0%,99.3% 12.5%,99.2% 15.0%,99.5% 17.5%,99.3% 20.0%,99.9% 22.5%,99.9% 25.0%,99.7% 27.5%,99.1% 30.0%,99.5% 32.5%,99.6% 35.0%,99.3% 37.5%,99.4% 40.0%,99.6% 42.5%,99.0% 45.0%,99.1% 47.5%,99.7% 50.0%,99.3% 52.5%,99.3% 55.0%,98.9% 57.5%,99.1% 60.0%,99.6% 62.5%,98.8% 65.0%,99.9% 67.5%,99.5% 70.0%,99.0% 72.5%,99.8% 75.0%,99.4% 77.5%,100.0% 80.0%,99.2% 82.5%,99.0% 85.0%,99.3% 87.5%,98.9% 90.0%,99.6% 92.5%,99.1% 95.0%,99.3% 97.5%,100.0% 99.6%,95.8% 99.7%,91.7% 99.5%,87.5% 99.4%,83.3% 99.7%,79.2% 99.6%,75.0% 100.0%,70.8% 99.6%,66.7% 99.6%,62.5% 99.4%,58.3% 99.5%,54.2% 99.8%,50.0% 99.8%,45.8% 99.6%,41.7% 100.0%,37.5% 99.7%,33.3% 99.9%,29.2% 99.9%,25.0% 100.0%,20.8% 99.5%,16.7% 99.9%,12.5% 99.8%,8.3% 99.8%,4.2% 99.5%,0.0% 99.9%,0.6% 97.5%,0.7% 95.0%,1.1% 92.5%,1.0% 90.0%,1.1% 87.5%,0.4% 85.0%,0.5% 82.5%,0.5% 80.0%,1.1% 77.5%,1.2% 75.0%,0.2% 72.5%,0.2% 70.0%,0.3% 67.5%,0.3% 65.0%,0.6% 62.5%,0.7% 60.0%,0.3% 57.5%,0.0% 55.0%,0.5% 52.5%,0.5% 50.0%,0.7% 47.5%,1.2% 45.0%,0.9% 42.5%,0.6% 40.0%,0.8% 37.5%,0.9% 35.0%,0.1% 32.5%,1.1% 30.0%,1.0% 27.5%,1.1% 25.0%,1.0% 22.5%,0.5% 20.0%,0.5% 17.5%,0.1% 15.0%,0.8% 12.5%,0.1% 10.0%,0.1% 7.5%,0.3% 5.0%,0.2% 2.5%)}
 .env-sh{filter:none;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent)}
 .float img{filter:none}
@@ -178,7 +179,7 @@ body{overflow-anchor:none}
 .j-poem{opacity:0;transform:scaleY(.12) scale(.92);transform-origin:50% 40%;margin:auto;width:100%;max-width:520px;box-sizing:border-box;
   transition:opacity 1.5s ease,transform 2s cubic-bezier(.25,.7,.2,1)}
 .j-poem.go{opacity:1;transform:none}
-.j-poem h2,.jr{opacity:0;transform:translateY(6px);transition:opacity 1.7s ease,transform 1.7s ease}
+.j-poem h2,.jr{opacity:0;transform:translateY(6px);transition:opacity 1s ease,transform 1s ease}
 .j-poem h2.on,.jr.on{opacity:1;transform:none}
 .j-glow{position:absolute;inset:0;pointer-events:none;--gy:80%;
   background:radial-gradient(circle at 50% var(--gy),rgba(232,162,74,.30),rgba(184,134,59,.10) 28%,rgba(0,0,0,0) 56%);opacity:0}
@@ -979,7 +980,7 @@ function startJourney(item){
 
   /* flame: soft overlapping gradients swaying on summed sines */
   var power=0,powerT=0,raf=0,run=true;
-  var fc=0,skip=false,slow=window.matchMedia('(pointer:coarse)').matches;
+  var fc=0,lastGy=null,skip=false,slow=window.matchMedia('(pointer:coarse)').matches;
   function frame(ts){
     if(!run)return;
     if(slow&&(skip=!skip)){raf=requestAnimationFrame(frame);return}
@@ -1004,8 +1005,8 @@ function startJourney(item){
     }
     ctx.globalCompositeOperation='source-over';
     if((++fc&1)===0||calm){
-    var r=cv.getBoundingClientRect();
-    glow.style.setProperty('--gy',(r.top+r.height*.4)+'px');
+    var r=cv.getBoundingClientRect(),gy=Math.round(r.top+r.height*.4);
+    if(gy!==lastGy){lastGy=gy;glow.style.setProperty('--gy',gy+'px')}
     glow.style.opacity=String(Math.min(1,(.55+.2*Math.sin(t*4.3)*Math.sin(t*1.7)*m+.2)*power+.04));
     }
     raf=requestAnimationFrame(frame);
@@ -1033,22 +1034,22 @@ function startJourney(item){
   }else{
     later(function(){
       letter.animate([{transform:envPose(),opacity:0,offset:0},{opacity:1,offset:.16},{transform:HOVER,opacity:1,offset:1}],
-        {duration:2300,easing:'cubic-bezier(.25,.6,.2,1)',fill:'forwards'});
-    },450);
-    later(function(){letter.classList.add('float')},2800);
-    later(function(){candle.classList.add('show')},1500);
-    later(function(){powerT=1},2500);
+        {duration:1300,easing:'cubic-bezier(.25,.6,.2,1)',fill:'forwards'});
+    },200);
+    later(function(){letter.classList.add('float')},1500);
+    later(function(){candle.classList.add('show')},700);
+    later(function(){powerT=1},1200);
     later(function(){
       letter.classList.remove('float');
-      letter.animate([{transform:HOVER,opacity:1},{transform:NEAR,opacity:1}],{duration:2200,easing:ease,fill:'forwards'});
+      letter.animate([{transform:HOVER,opacity:1},{transform:NEAR,opacity:1}],{duration:1100,easing:ease,fill:'forwards'});
       candle.classList.add('low');
-    },4300);
+    },2100);
     later(function(){
       poem.classList.add('go');
-      letter.animate([{transform:NEAR,opacity:1},{transform:NEAR,opacity:0}],{duration:1300,easing:'ease',fill:'forwards'});
-    },5600);
-    var done=revealAll(6300,820);
-    becomeReady(done+900);
+      letter.animate([{transform:NEAR,opacity:1},{transform:NEAR,opacity:0}],{duration:800,easing:'ease',fill:'forwards'});
+    },2900);
+    var done=revealAll(3200,350);
+    becomeReady(done+300);
   }
 
   function leave(){
