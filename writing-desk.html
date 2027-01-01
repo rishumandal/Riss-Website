@@ -57,12 +57,17 @@
   .poem .d{font-size:.8rem;color:#7a5a38;font-style:italic}
   .poem .acts{margin-top:4px}
   .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;color:#cdb892;font-size:.9rem}
-  .hidden{display:none}
+  .hidden{display:none!important}
+  .back{display:inline-block;color:var(--cream);font-style:italic;text-decoration:none;padding:8px 0;margin-bottom:8px}
+  .back:hover,.back:focus-visible{text-decoration:underline}
+  #cvPreview{display:block;max-width:160px;margin-top:10px;border-radius:4px}
+  #about{min-height:140px}
   .count{color:#7a5a38;font-style:italic;font-size:.9rem;margin-bottom:6px}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <a class="back" id="back" href="shelf.html">&larr; Back to Stories</a>
   <h1>The Writing Desk</h1>
   <p class="sub">Sign in, or make an account. The desk itself belongs to the keeper.</p>
 
@@ -92,7 +97,22 @@
       <button class="link" id="logoutBtn">Leave the desk</button>
     </div>
 
-    <section class="sheet">
+    <section id="bookSheet" class="sheet hidden">
+      <h2>A new book</h2>
+      <label for="bTitle">Title</label><input id="bTitle" type="text" maxlength="80">
+      <label for="kind">Kind (story book, poetry, coloring book&hellip;)</label><input id="kind" type="text" maxlength="30">
+      <label for="tag">One line about it</label><input id="tag" type="text" maxlength="120">
+      <label for="ages">Ages (like 4-8)</label><input id="ages" type="text" maxlength="20">
+      <label for="about">About this story</label><textarea id="about" maxlength="1200"></textarea>
+      <label for="price">Price (like $4)</label><input id="price" type="text" maxlength="14">
+      <label for="url">Gumroad link</label><input id="url" type="url" placeholder="https://">
+      <label for="cover">Cover picture</label><input id="cover" type="file" accept="image/*">
+      <img id="cvPreview" class="hidden" alt="Cover preview">
+      <div class="row"><button id="bookBtn">Place it on the Shelf</button></div>
+      <div id="bookMsg" class="msg"></div>
+    </section>
+
+    <section class="sheet poemOnly">
       <h2 id="formTitle">A new poem</h2>
       <label for="title">Title</label>
       <input id="title" type="text" maxlength="160">
@@ -105,7 +125,7 @@
       <div id="saveMsg" class="msg"></div>
     </section>
 
-    <section class="sheet">
+    <section class="sheet poemOnly">
       <h2>Your poems</h2>
       <div id="count" class="count"></div>
       <div id="list"></div>
@@ -125,6 +145,14 @@
   let editingId = null;
   let poems = [];
 
+  // Why the desk was opened: ?add=poem or ?add=book. Without it, this page is only the sign-in door.
+  const params = new URLSearchParams(location.search);
+  const adding = params.get('add');
+  const fromWhispers = adding === 'poem' || params.get('from') === 'whispers';
+  const HOME = fromWhispers ? 'whispers.html' : 'shelf.html';
+  $('back').href = HOME;
+  $('back').textContent = fromWhispers ? '\u2190 Back to Whispers' : '\u2190 Back to Stories';
+
   function say(el, text, kind){ el.textContent = text; el.className = 'msg' + (kind ? ' ' + kind : ''); }
 
   async function showDesk(user){
@@ -137,10 +165,14 @@
       $('reader').classList.remove('hidden');
       return;
     }
+    // Signing in takes the keeper back to the website; the desk opens only from an Add button.
+    if (adding !== 'poem' && adding !== 'book') { location.replace(HOME); return; }
     $('reader').classList.add('hidden');
     $('desk').classList.remove('hidden');
     $('who').textContent = user.email;
-    await loadPoems();
+    $('bookSheet').classList.toggle('hidden', adding !== 'book');
+    document.querySelectorAll('.poemOnly').forEach(el => el.classList.toggle('hidden', adding !== 'poem'));
+    if (adding === 'poem') await loadPoems();
   }
   function showLogin(){
     $('desk').classList.add('hidden');
@@ -265,6 +297,39 @@
     a.href = URL.createObjectURL(blob);
     a.download = 'riss-poems-backup-' + new Date().toISOString().slice(0,10) + '.json';
     a.click(); URL.revokeObjectURL(a.href);
+  };
+
+  let cover = '';
+  $('cover').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const w = Math.min(600, im.width), h = Math.round(im.height * w / im.width), c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const x = c.getContext('2d'); x.fillStyle = '#dcc59d'; x.fillRect(0,0,w,h); x.drawImage(im,0,0,w,h);
+        cover = c.toDataURL('image/jpeg', .82);
+        $('cvPreview').src = cover; $('cvPreview').classList.remove('hidden');
+      };
+      im.src = r.result;
+    };
+    r.readAsDataURL(f);
+  };
+
+  $('bookBtn').onclick = async () => {
+    const val = id => $(id).value.trim();
+    const row = { title: val('bTitle'), kind: val('kind'), tag: val('tag'), ages: val('ages'),
+      about: val('about'), price: val('price'), url: val('url'), cover };
+    if (!row.title) { say($('bookMsg'), 'Give the book a title.', 'err'); return; }
+    if (row.url && !/^https?:\/\//i.test(row.url)) { say($('bookMsg'), 'The link should start with https://', 'err'); return; }
+    const btn = $('bookBtn'); btn.disabled = true; say($('bookMsg'), 'Shelving\u2026');
+    const { error } = await db.from('stories').insert(row);
+    btn.disabled = false;
+    if (error) { say($('bookMsg'), 'Could not save: ' + error.message, 'err'); return; }
+    ['bTitle','kind','tag','ages','about','price','url','cover'].forEach(id => $(id).value = '');
+    cover = ''; $('cvPreview').classList.add('hidden');
+    say($('bookMsg'), 'Placed. It is on the Shelf now.', 'ok');
   };
 
   // Stay signed in across visits

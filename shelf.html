@@ -133,6 +133,8 @@ nav a.signin span{opacity:1;color:inherit}
 nav a.signin svg{width:15px;height:15px;flex:none}
 nav a.signin:hover,nav a.signin:focus-visible{background:var(--gold);color:#241409;box-shadow:0 0 22px -4px var(--gold);opacity:1}
 @media(max-width:480px){nav{gap:14px}nav a.signin{width:36px;min-height:36px;padding:0}nav a.signin span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+nav a.signin.out{width:auto;padding:0 12px}
+nav a.signin.out span{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
 @media(prefers-reduced-motion:reduce){nav a.signin{transition:none}}
 </style>
 <style>
@@ -197,7 +199,7 @@ nav a.signin:hover,nav a.signin:focus-visible{background:var(--gold);color:#2414
 <div class="wrap">
   <header>
     <a class="mark" href="index.html" target="_top" aria-label="Riss, back to the threshold">Riss</a>
-    <nav aria-label="Rooms"><span class="on">Stories</span><a href="whispers.html">Whispers</a><a href="hand-behind-the-page.html" target="_top">About</a><a class="signin" href="writing-desk.html" target="_top" title="Sign in to the Writing Desk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4M21 12v3"/></svg><span>Sign in</span></a></nav>
+    <nav aria-label="Rooms"><span class="on">Stories</span><a href="whispers.html">Whispers</a><a href="hand-behind-the-page.html" target="_top">About</a><a class="signin" href="writing-desk.html?from=shelf" target="_top" title="Sign in to the Writing Desk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4M21 12v3"/></svg><span>Sign in</span></a></nav>
   </header>
   <section class="hero">
     <svg class="sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 14.8A7 7 0 0 1 15.5 3.5z"></path><circle cx="18.5" cy="6" r=".9" fill="currentColor"></circle></svg>
@@ -463,7 +465,8 @@ async function loadLive(){
     sb=window.supabase.createClient(SB_URL,SB_KEY);
     await loadLive();
     var ses=await sb.auth.getSession();
-    if(ses&&ses.data&&ses.data.session&&/[?&]keeper\b/.test(location.search)&&(await sb.rpc('is_keeper')).data===true){keeper=true;render()}
+    if(ses&&ses.data&&ses.data.session)showSignOut();
+    if(ses&&ses.data&&ses.data.session&&(await sb.rpc('is_keeper')).data===true){keeper=true;render()}
   }catch(e){}
 })();
 
@@ -500,7 +503,12 @@ function openModal(i){
   $('#modal').hidden=false;$('#f-title').focus();
 }
 function closeModal(){$('#modal').hidden=true}
-$('#add').onclick=function(){openModal(null)};
+$('#add').onclick=function(){if(live){location.href='writing-desk.html?add=book';return}openModal(null)};
+function showSignOut(){
+  var a=$('a.signin');if(!a)return;
+  a.classList.add('out');a.title='Sign out';a.querySelector('span').textContent='Sign out';
+  a.addEventListener('click',async function(e){e.preventDefault();await sb.auth.signOut();location.reload()});
+}
 async function liveSave(d){
   var er=$('#err'),btn=$('#m-save');btn.disabled=true;setStatus('Saving…');
   var row={title:d.title,kind:d.kind,tag:d.tag,price:d.price,url:d.url,ages:d.ages,about:d.about,cover:d.cover||''};
