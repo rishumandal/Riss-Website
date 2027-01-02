@@ -69,7 +69,7 @@
 <div class="wrap">
   <a class="back" id="back" href="shelf.html">&larr; Back to Stories</a>
   <h1>The Writing Desk</h1>
-  <p class="sub">Sign in, or make an account. The desk itself belongs to the keeper.</p>
+  <p class="sub">Sign in, or make an account to leave a whisper. Your email is never shown.</p>
 
   <!-- LOGIN -->
   <section id="login" class="sheet">
@@ -80,14 +80,6 @@
     <input id="password" type="password" autocomplete="current-password">
     <div class="row"><button id="loginBtn">Enter</button><button type="button" class="link" id="modeBtn">Create account</button></div>
     <div id="loginMsg" class="msg"></div>
-  </section>
-
-  <!-- READER: signed in, but not the keeper -->
-  <section id="reader" class="sheet hidden">
-    <h2>Welcome in</h2>
-    <p>You are signed in as <span id="readerWho"></span>. Writing here is kept for Riss, but the pages are yours to read.</p>
-    <p><a href="shelf.html">Stories</a> &middot; <a href="whispers.html">Whispers</a></p>
-    <div class="row"><button class="ghost" id="readerOut">Sign out</button></div>
   </section>
 
   <!-- DESK -->
@@ -114,6 +106,7 @@
 
     <section class="sheet poemOnly">
       <h2 id="formTitle">A new poem</h2>
+      <div id="penRow" class="hidden"><label for="pen">Your pen name (everyone sees it)</label><input id="pen" type="text" maxlength="40"></div>
       <label for="title">Title</label>
       <input id="title" type="text" maxlength="160">
       <label for="body">The poem (line breaks are kept)</label>
@@ -144,6 +137,7 @@
   const $ = id => document.getElementById(id);
   let editingId = null;
   let poems = [];
+  let table = 'poems', guestId = null;   // guests write in their own table
 
   // Why the desk was opened: ?add=poem or ?add=book. Without it, this page is only the sign-in door.
   const params = new URLSearchParams(location.search);
@@ -160,14 +154,21 @@
     const { data: keeper } = await db.rpc('is_keeper');
     $('login').classList.add('hidden');
     if (keeper !== true) {
-      $('desk').classList.add('hidden');
-      $('readerWho').textContent = user.email;
-      $('reader').classList.remove('hidden');
+      // A guest gets the same desk, for their own poems only.
+      table = 'guest_poems'; guestId = user.id;
+      $('back').href = 'guest-whispers.html'; $('back').textContent = '\u2190 Back to Guest Whispers';
+      $('desk').classList.remove('hidden');
+      $('who').textContent = user.email;
+      $('bookSheet').classList.add('hidden');
+      $('penRow').classList.remove('hidden');
+      $('saveBtn').textContent = 'Leave it in Guest Whispers';
+      await loadPoems();
       return;
     }
     // Signing in takes the keeper back to the website; the desk opens only from an Add button.
     if (adding !== 'poem' && adding !== 'book') { location.replace(HOME); return; }
-    $('reader').classList.add('hidden');
+    table = 'poems'; guestId = null;
+    $('penRow').classList.add('hidden');
     $('desk').classList.remove('hidden');
     $('who').textContent = user.email;
     $('bookSheet').classList.toggle('hidden', adding !== 'book');
@@ -176,7 +177,6 @@
   }
   function showLogin(){
     $('desk').classList.add('hidden');
-    $('reader').classList.add('hidden');
     $('login').classList.remove('hidden');
   }
 
@@ -218,13 +218,15 @@
   };
   $('password').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
 
-  $('logoutBtn').onclick = $('readerOut').onclick = async () => { await db.auth.signOut(); showLogin(); };
+  $('logoutBtn').onclick = async () => { await db.auth.signOut(); location.reload(); };
 
   async function loadPoems(){
-    const { data, error } = await db.from('poems')
-      .select('id,title,body,created_at').order('created_at', { ascending: false });
+    let q = db.from(table).select(guestId ? 'id,pen_name,title,body,created_at' : 'id,title,body,created_at');
+    if (guestId) q = q.eq('user_id', guestId);
+    const { data, error } = await q.order('created_at', { ascending: false });
     if (error) { say($('saveMsg'), 'Could not load poems: ' + error.message, 'err'); return; }
     poems = data || [];
+    if (guestId && poems[0] && !$('pen').value) $('pen').value = poems[0].pen_name;
     renderList();
   }
 
@@ -253,6 +255,7 @@
   function startEdit(p){
     editingId = p.id;
     $('title').value = p.title; $('body').value = p.body;
+    if (guestId) $('pen').value = p.pen_name;
     $('formTitle').textContent = 'Editing a poem';
     $('saveBtn').textContent = 'Save changes';
     $('cancelBtn').classList.remove('hidden');
@@ -262,7 +265,7 @@
   function resetForm(){
     editingId = null; $('title').value = ''; $('body').value = '';
     $('formTitle').textContent = 'A new poem';
-    $('saveBtn').textContent = 'Place it in Whispers';
+    $('saveBtn').textContent = guestId ? 'Leave it in Guest Whispers' : 'Place it in Whispers';
     $('cancelBtn').classList.add('hidden');
   }
   $('cancelBtn').onclick = () => { resetForm(); say($('saveMsg'), ''); };
@@ -270,23 +273,28 @@
   $('saveBtn').onclick = async () => {
     const title = $('title').value.trim(), body = $('body').value.replace(/\s+$/,'');
     if (!title || !body) { say($('saveMsg'), 'A poem needs a title and some lines.', 'err'); return; }
+    const row = { title, body };
+    if (guestId) {
+      row.pen_name = $('pen').value.trim();
+      if (!row.pen_name) { say($('saveMsg'), 'Choose a pen name first.', 'err'); return; }
+    }
     const btn = $('saveBtn'); btn.disabled = true; say($('saveMsg'), 'Sealing…');
     let error;
-    if (editingId) ({ error } = await db.from('poems').update({ title, body }).eq('id', editingId));
-    else ({ error } = await db.from('poems').insert({ title, body }));
+    if (editingId) ({ error } = await db.from(table).update(row).eq('id', editingId));
+    else ({ error } = await db.from(table).insert(row));
     btn.disabled = false;
     if (error) {
       const denied = /row-level security|permission/i.test(error.message);
       say($('saveMsg'), (denied ? 'The database refused this: ' : 'Could not save: ') + error.message, 'err');
       return;
     }
-    say($('saveMsg'), editingId ? 'Changes saved.' : 'Placed. It is live in Whispers.', 'ok');
+    say($('saveMsg'), editingId ? 'Changes saved.' : (guestId ? 'Placed. It is live in Guest Whispers.' : 'Placed. It is live in Whispers.'), 'ok');
     resetForm(); await loadPoems();
   };
 
   async function removePoem(p){
     if (!confirm('Delete "' + p.title + '" for good? This cannot be undone.')) return;
-    const { error } = await db.from('poems').delete().eq('id', p.id);
+    const { error } = await db.from(table).delete().eq('id', p.id);
     if (error) { say($('saveMsg'), 'Could not delete: ' + error.message, 'err'); return; }
     say($('saveMsg'), 'Deleted.', 'ok'); await loadPoems();
   }

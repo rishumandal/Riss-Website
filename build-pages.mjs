@@ -192,7 +192,7 @@ stories.forEach((s) => write(`stories/${s.slug}.html`, storyPage(s)));
 }
 
 const urls = [
-  ["", "1.0"], ["whispers.html", "0.9"], ["shelf.html", "0.9"], ["hand-behind-the-page.html", "0.6"], ["whisper-for-someone.html", "0.5"],
+  ["", "1.0"], ["whispers.html", "0.9"], ["shelf.html", "0.9"], ["hand-behind-the-page.html", "0.6"], ["whisper-for-someone.html", "0.5"], ["guest-whispers.html", "0.7"],
   ...poems.map((p) => [`poems/${p.slug}.html`, "0.8"]),
   ...stories.map((s) => [`stories/${s.slug}.html`, "0.8"]),
 ];
