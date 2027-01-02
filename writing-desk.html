@@ -155,7 +155,8 @@
     // The database decides who the keeper is. Anything but a clear "yes" gets the reader page.
     const { data: keeper } = await db.rpc('is_keeper');
     $('login').classList.add('hidden');
-    if (keeper !== true) {
+    // Coming from Guest Whispers, the keeper stays too and gets the guest desk.
+    if (keeper !== true || (params.get('from') === 'guest' && !adding)) {
       // A guest gets the same desk, for their own poems only.
       table = 'guest_poems'; guestId = user.id;
       $('back').href = 'guest-whispers.html'; $('back').textContent = '\u2190 Back to Guest Whispers';
